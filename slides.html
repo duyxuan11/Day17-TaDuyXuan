@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 17 — Tạ Duy Xuân</title>
+<style>
+  :root {
+    --blue: #1565c0;
+    --blue-light: #e8f0fe;
+    --blue-dark: #0d47a1;
+    --accent: #ff6f00;
+    --green: #2e7d32;
+    --red: #c62828;
+    --gray: #546e7a;
+    --bg: #f8fafc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .deck {
+    position: relative;
+    width: 900px;
+    height: 560px;
+  }
+
+  .slide {
+    display: none;
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  /* ── Navigation ── */
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  .nav button {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: white;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .nav button:hover { background: rgba(255,255,255,0.28); }
+  .nav button:disabled { opacity: 0.3; cursor: default; }
+  #counter { color: rgba(255,255,255,0.6); font-size: 0.85rem; min-width: 60px; text-align: center; }
+
+  /* ── Slide layouts ── */
+  .s-cover {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, #1e3a8a 100%);
+    color: white;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 48px;
+  }
+  .s-cover .eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.65;
+    margin-bottom: 16px;
+  }
+  .s-cover h1 { font-size: 2.4rem; font-weight: 800; line-height: 1.15; margin-bottom: 20px; }
+  .s-cover .sub { font-size: 1rem; opacity: 0.75; }
+  .s-cover .meta {
+    margin-top: 36px;
+    display: flex;
+    gap: 32px;
+    justify-content: center;
+    font-size: 0.82rem;
+    opacity: 0.6;
+  }
+
+  .s-section {
+    background: var(--blue);
+    color: white;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 48px;
+  }
+  .s-section .num { font-size: 5rem; font-weight: 900; opacity: 0.15; line-height: 1; }
+  .s-section h2 { font-size: 2rem; font-weight: 700; margin-top: -8px; }
+  .s-section p { font-size: 1rem; opacity: 0.75; margin-top: 10px; max-width: 500px; }
+
+  .s-content {
+    background: white;
+    padding: 40px 48px;
+  }
+  .s-content .slide-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .slide-tag {
+    background: var(--blue);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+  .slide-tag.orange { background: var(--accent); }
+  .slide-tag.green { background: var(--green); }
+  .slide-tag.gray { background: var(--gray); }
+  .s-content h2 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; }
+
+  /* ── JTBD slide ── */
+  .jtbd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .jtbd-card {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 14px 16px;
+    border-left: 3px solid var(--blue);
+  }
+  .jtbd-card.pain { border-left-color: var(--red); }
+  .jtbd-card.ai { border-left-color: var(--green); }
+  .jtbd-card label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gray); }
+  .jtbd-card p { font-size: 0.88rem; color: #1a1a1a; margin-top: 5px; line-height: 1.5; }
+
+  /* ── Hypothesis slide ── */
+  .hypo-box {
+    background: var(--blue-light);
+    border: 2px solid var(--blue);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .hypo-box p { font-size: 1.05rem; color: var(--blue-dark); font-weight: 600; line-height: 1.6; }
+  .risk-row { display: flex; gap: 14px; }
+  .risk-card {
+    flex: 1;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .risk-card.if-true { background: #e8f5e9; border-left: 3px solid var(--green); }
+  .risk-card.if-false { background: #ffebee; border-left: 3px solid var(--red); }
+  .risk-card label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+  .risk-card.if-true label { color: var(--green); }
+  .risk-card.if-false label { color: var(--red); }
+  .risk-card p { font-size: 0.85rem; margin-top: 6px; line-height: 1.5; color: #1a1a1a; }
+
+  /* ── Current approach ── */
+  .approach-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .approach-box {
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .approach-box.current { background: #fff3e0; border-left: 3px solid var(--accent); }
+  .approach-box.cheaper { background: #e8f5e9; border-left: 3px solid var(--green); }
+  .approach-box label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+  .approach-box.current label { color: var(--accent); }
+  .approach-box.cheaper label { color: var(--green); }
+  .approach-box ul { margin-top: 8px; padding-left: 16px; }
+  .approach-box li { font-size: 0.85rem; color: #1a1a1a; margin-bottom: 5px; line-height: 1.4; }
+  .question-box {
+    background: var(--blue-light);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    color: var(--blue-dark);
+    font-weight: 600;
+  }
+
+  /* ── Test method slides ── */
+  .method-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .method-left { display: flex; flex-direction: column; gap: 12px; }
+  .method-right { display: flex; flex-direction: column; }
+
+  .info-row {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .info-row label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gray); }
+  .info-row p { font-size: 0.84rem; color: #1a1a1a; margin-top: 3px; line-height: 1.45; }
+
+  .artifact-box {
+    flex: 1;
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 14px 16px;
+    border: 1.5px dashed #b0bec5;
+  }
+  .artifact-box label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gray); margin-bottom: 10px; display: block; }
+
+  /* Card format artifact */
+  .card-mini {
+    background: white;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-left: 3px solid var(--blue);
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+  .card-mini strong { font-size: 0.8rem; display: block; margin-bottom: 3px; }
+  .card-mini .pros { color: var(--green); }
+  .card-mini .con { color: var(--red); }
+
+  /* WoZ flow */
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+  }
+  .flow-num {
+    min-width: 22px;
+    height: 22px;
+    background: var(--blue);
+    color: white;
+    border-radius: 50%;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .flow-num.key { background: var(--accent); }
+  .flow-text { color: #1a1a1a; line-height: 1.45; }
+  .flow-text em { color: var(--accent); font-style: normal; font-weight: 700; }
+
+  /* ── Comparison slide ── */
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .compare-table th {
+    text-align: left;
+    padding: 8px 12px;
+    background: var(--blue);
+    color: white;
+    font-weight: 600;
+    font-size: 0.75rem;
+  }
+  .compare-table th:first-child { border-radius: 8px 0 0 0; }
+  .compare-table th:last-child { border-radius: 0 8px 0 0; }
+  .compare-table td { padding: 9px 12px; vertical-align: top; border-bottom: 1px solid #eceff1; color: #1a1a1a; line-height: 1.4; }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr:nth-child(even) td { background: var(--bg); }
+  .badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+  .badge.high { background: #e8f5e9; color: var(--green); }
+  .badge.mid { background: #fff3e0; color: var(--accent); }
+  .badge.low { background: #ffebee; color: var(--red); }
+
+  /* ── Q slide ── */
+  .q-list { display: flex; flex-direction: column; gap: 14px; }
+  .q-item {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .q-num { font-size: 1.5rem; font-weight: 800; color: var(--blue); opacity: 0.3; flex-shrink: 0; }
+  .q-text { font-size: 0.92rem; color: #1a1a1a; line-height: 1.6; padding-top: 4px; }
+
+  /* ── Progress bar ── */
+  .progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.4);
+    transition: width 0.3s;
+  }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- SLIDE 1: Cover -->
+  <div class="slide active s-cover">
+    <div class="eyebrow">Day 17 · AI Prototyping & MVP</div>
+    <h1>AI có gợi ý đủ tốt<br>để user thôi tự lọc?</h1>
+    <p class="sub">Hypothesis A2 — AI Trợ lý Tư vấn và Đặt phòng Khách sạn</p>
+    <div class="meta">
+      <span>Tạ Duy Xuân · 2A202600970</span>
+      <span>Product Manager</span>
+      <span>19/06/2026</span>
+    </div>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 2: JTBD Checkpoint -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag">Checkpoint</span>
+      <h2>JTBD — Lát cắt đang làm việc</h2>
+    </div>
+    <div class="jtbd-grid">
+      <div class="jtbd-card">
+        <label>Job Executor</label>
+        <p>Khách du lịch tự túc — tự tìm, tự so sánh, tự đặt phòng. Không qua tour hay agent.</p>
+      </div>
+      <div class="jtbd-card">
+        <label>Core JTBD</label>
+        <p>Lựa chọn và xác nhận chỗ ở phù hợp với hành trình và ngân sách, nhanh và tự tin, ngay khi có ý định đi.</p>
+      </div>
+      <div class="jtbd-card pain">
+        <label>Pain step đau nhất</label>
+        <p><strong>Locate + Prepare</strong> — lọc tay hàng trăm kết quả, chuyển tab liên tục để đọc review. Mất 30–60 phút.</p>
+      </div>
+      <div class="jtbd-card ai">
+        <label>AI Leverage Point</label>
+        <p>Hiểu nhu cầu từ ngôn ngữ tự nhiên → trả về 3–5 gợi ý phù hợp kèm tóm tắt → user không cần tự lọc.</p>
+      </div>
+    </div>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 3: Hypothesis -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag">Hypothesis</span>
+      <h2>Điều cần test hôm nay</h2>
+    </div>
+    <div class="hypo-box">
+      <p>AI có thể lọc và tóm tắt 3–5 gợi ý khách sạn đủ phù hợp để user ra quyết định chọn phòng <u>mà không cần tự lọc thêm trên Booking.com.</u></p>
+    </div>
+    <div class="risk-row">
+      <div class="risk-card if-true">
+        <label>✓ Nếu đúng</label>
+        <p>AI thực sự giải được Locate + Prepare — đây là lý do mạnh nhất để user chuyển sang sản phẩm của nhóm thay vì giữ Booking.com.</p>
+      </div>
+      <div class="risk-card if-false">
+        <label>✗ Nếu sai</label>
+        <p>AI chỉ là một bước thêm trong workflow. User vẫn phải mở Booking.com → sản phẩm không giải được friction cốt lõi.</p>
+      </div>
+    </div>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 4: Current Approach -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag gray">Current Approach</span>
+      <h2>Cách hiện tại — và tại sao quá đắt</h2>
+    </div>
+    <div class="approach-compare">
+      <div class="approach-box current">
+        <label>⚠ Cách team đang định làm</label>
+        <ul>
+          <li>Build LLM backend hiểu ngữ cảnh chat</li>
+          <li>Tích hợp OTA API lấy danh sách phòng thật</li>
+          <li>Build UI chat + card hiển thị kết quả</li>
+          <li>Đợi user test → mới biết gợi ý có tốt không</li>
+        </ul>
+      </div>
+      <div class="approach-box cheaper">
+        <label>✓ Câu hỏi cần trả lời trước</label>
+        <ul>
+          <li>3–5 gợi ý AI có đủ để user quyết định không?</li>
+          <li>User có mở Booking.com để double-check không?</li>
+          <li>Format thẻ nào giúp đọc và chọn nhanh nhất?</li>
+          <li>Thông tin gì user hay hỏi thêm sau khi nhận gợi ý?</li>
+        </ul>
+      </div>
+    </div>
+    <div class="question-box">
+      💡 Những câu hỏi này có thể trả lời ngay — không cần build gì.
+    </div>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 5: 3 Methods Overview -->
+  <div class="slide s-section">
+    <div class="num">3</div>
+    <h2>Cách test rẻ hơn</h2>
+    <p>Cùng 1 hypothesis · 3 góc độ khác nhau · Không cần code</p>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 6: Method A -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag orange">Cách A</span>
+      <h2>Controlled Comparison — So sánh có kiểm soát</h2>
+    </div>
+    <div class="method-layout">
+      <div class="method-left">
+        <div class="info-row">
+          <label>Loại artifact</label>
+          <p>Test protocol + bảng ghi kết quả</p>
+        </div>
+        <div class="info-row">
+          <label>Cách làm</label>
+          <p>6–10 người, chia 2 nhóm. Cùng 1 kịch bản đặt phòng Đà Nẵng.<br>
+          <strong>Nhóm A:</strong> tự tìm trên Booking.com.<br>
+          <strong>Nhóm B:</strong> nhận 3 thẻ gợi ý tạo tay (ChatGPT + Booking.com).</p>
+        </div>
+        <div class="info-row">
+          <label>Đo gì?</label>
+          <p>⏱ Thời gian đến khi chọn được phòng<br>
+          🔍 Nhóm B có mở Booking.com để double-check không?<br>
+          💯 Điểm tự tin vào quyết định (1–10)</p>
+        </div>
+        <div class="info-row">
+          <label>Rẻ hơn ở đâu?</label>
+          <p>Không cần code. Gợi ý tạo tay 100%. Chạy được trong 1 buổi.</p>
+        </div>
+      </div>
+      <div class="method-right">
+        <div class="artifact-box">
+          <label>Chỉ số kỳ vọng nếu hypothesis đúng</label>
+          <div class="info-row" style="margin-bottom:8px">
+            <label>Thời gian Nhóm B vs A</label>
+            <p>Nhanh hơn ≥ 30%</p>
+          </div>
+          <div class="info-row" style="margin-bottom:8px">
+            <label>% Nhóm B mở thêm Booking.com</label>
+            <p>Dưới 30% → tức là ≥ 70% không cần xem thêm</p>
+          </div>
+          <div class="info-row">
+            <label>Điểm tự tin Nhóm B</label>
+            <p>Tương đương hoặc cao hơn Nhóm A</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 7: Method B -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag orange">Cách B</span>
+      <h2>Recommendation Card Format — Test format thẻ gợi ý</h2>
+    </div>
+    <div class="method-layout">
+      <div class="method-left">
+        <div class="info-row">
+          <label>Loại artifact</label>
+          <p>3 format thẻ gợi ý — wireframe</p>
+        </div>
+        <div class="info-row">
+          <label>Cách làm</label>
+          <p>Show 3 format khác nhau cho cùng 1 khách sạn. Quan sát user đọc và phản ứng. Hỏi: "Với thẻ này, bạn có thể chọn ngay không?"</p>
+        </div>
+        <div class="info-row">
+          <label>Đo gì?</label>
+          <p>Format nào giúp user quyết định không cần hỏi thêm?<br>Thông tin gì user hay thiếu và phải hỏi?</p>
+        </div>
+        <div class="info-row">
+          <label>Rẻ hơn ở đâu?</label>
+          <p>Chỉ cần 2–3 giờ thiết kế. Iterate format ngay trong buổi test.</p>
+        </div>
+      </div>
+      <div class="method-right">
+        <div class="artifact-box">
+          <label>3 format đang test</label>
+          <div class="card-mini">
+            <strong>Format 1 — Bullet list</strong>
+            <span class="pros">✓ View biển · ✓ Bữa sáng · ✓ Huỷ miễn phí</span><br>
+            <span class="con">⚠ Không pet</span>
+          </div>
+          <div class="card-mini">
+            <strong>Format 2 — Cột Mạnh / Yếu</strong>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+              <span class="pros">✓ View biển<br>✓ Bữa sáng</span>
+              <span class="con">⚠ Không pet<br>⚠ Xa TT 3km</span>
+            </div>
+            <span style="color:var(--gray);font-size:0.75rem">→ Phù hợp: cặp đôi nghỉ dưỡng</span>
+          </div>
+          <div class="card-mini">
+            <strong>Format 3 — Đoạn tóm tắt</strong>
+            <span style="color:#444">Phù hợp nhất với yêu cầu của bạn: view biển thật, gần Mỹ Khê, bữa sáng. Điểm trừ duy nhất: cách TT ~3km.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 8: Method C -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag orange">Cách C</span>
+      <h2>WoZ Live Zalo — Test hành vi thật</h2>
+    </div>
+    <div class="method-layout">
+      <div class="method-left">
+        <div class="info-row">
+          <label>Loại artifact</label>
+          <p>Script vận hành + form theo dõi hành vi</p>
+        </div>
+        <div class="info-row">
+          <label>Cách làm</label>
+          <p>Zalo "HotelAI Beta". User nhắn nhu cầu thật. Operator dùng ChatGPT + Booking.com tạo gợi ý format chuẩn, gửi lại trong 3 phút.</p>
+        </div>
+        <div class="info-row">
+          <label>Rẻ hơn ở đâu?</label>
+          <p>Không cần code. Chạy được ngay hôm nay với 5–10 người trong 1 buổi.</p>
+        </div>
+      </div>
+      <div class="method-right">
+        <div class="artifact-box">
+          <label>Flow vận hành</label>
+          <div class="flow-step">
+            <div class="flow-num">1</div>
+            <div class="flow-text">Nhận yêu cầu → hỏi thêm nếu thiếu điểm đến / ngày / ngân sách</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">2</div>
+            <div class="flow-text">ChatGPT + Booking.com → tạo 3 thẻ gợi ý format chuẩn (2–3 phút)</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">3</div>
+            <div class="flow-text">Gửi gợi ý → <strong>KHÔNG nhắn thêm</strong> — chờ 10 phút quan sát</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num key">★</div>
+            <div class="flow-text">Check-in sau 10 phút: <em>"Bạn đã chọn được chưa? Có mở Booking.com thêm không?"</em></div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">5</div>
+            <div class="flow-text">Ghi kết quả: chọn ngay / hỏi thêm / mở Booking.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 9: Comparison -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag">So sánh</span>
+      <h2>Trade-off giữa 3 cách</h2>
+    </div>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Tiêu chí</th>
+          <th>A — Controlled Test</th>
+          <th>B — Card Format</th>
+          <th>C — WoZ Live</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Gần hành vi thật</td>
+          <td><span class="badge mid">Trung bình</span><br>Lab setting, kịch bản giả</td>
+          <td><span class="badge low">Thấp</span><br>Test format, không stakes</td>
+          <td><span class="badge high">Cao nhất</span><br>Nhu cầu và stakes thật</td>
+        </tr>
+        <tr>
+          <td>Học được gì rõ nhất</td>
+          <td>Tiết kiệm thời gian thật không?<br><em>(có số liệu so sánh)</em></td>
+          <td>Format nào đủ info<br>để chọn ngay?</td>
+          <td>User có double-check<br>Booking.com không?</td>
+        </tr>
+        <tr>
+          <td>Giới hạn chính</td>
+          <td>Gợi ý tay ≠ AI thật<br>Kết quả có generalize?</td>
+          <td>Không test chất lượng gợi ý,<br>chỉ test format</td>
+          <td>Khó tách "trust gợi ý"<br>vs "trust người quen"</td>
+        </tr>
+        <tr>
+          <td>Thuyết phục khi present</td>
+          <td><span class="badge high">Cao</span> — có số liệu</td>
+          <td><span class="badge mid">Trung bình</span></td>
+          <td><span class="badge high">Cao</span> — hành vi thật</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="progress"></div>
+  </div>
+
+  <!-- SLIDE 10: Questions -->
+  <div class="slide s-content">
+    <div class="slide-header">
+      <span class="slide-tag green">Phản biện</span>
+      <h2>Câu hỏi muốn lớp hỏi</h2>
+    </div>
+    <div class="q-list">
+      <div class="q-item">
+        <div class="q-num">1</div>
+        <div class="q-text">Gợi ý tạo tay trong Cách A và C có chất lượng tốt hơn AI thật không — và nếu có, kết quả test còn giá trị không?</div>
+      </div>
+      <div class="q-item">
+        <div class="q-num">2</div>
+        <div class="q-text">"User không mở Booking.com thêm" có thực sự chứng minh gợi ý AI đủ tốt, hay có thể chỉ là user <em>lười</em> double-check?</div>
+      </div>
+      <div class="q-item">
+        <div class="q-num">3</div>
+        <div class="q-text">Trong 3 cách, cách nào nên chạy trước để có insight nhanh nhất trước khi quyết định build LLM recommendation engine?</div>
+      </div>
+    </div>
+    <div class="progress"></div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <button id="prevBtn" onclick="go(-1)" disabled>← Trước</button>
+  <span id="counter">1 / 10</span>
+  <button id="nextBtn" onclick="go(1)">Sau →</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let cur = 0;
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    document.getElementById('counter').textContent = `${cur + 1} / ${total}`;
+    document.getElementById('prevBtn').disabled = cur === 0;
+    document.getElementById('nextBtn').disabled = cur === total - 1;
+
+    const pct = ((cur + 1) / total * 100).toFixed(1);
+    document.querySelectorAll('.progress').forEach(p => p.style.width = pct + '%');
+  }
+
+  function go(dir) {
+    const next = cur + dir;
+    if (next >= 0 && next < total) { cur = next; render(); }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); go(-1); }
+  });
+
+  render();
+</script>
+</body>
+</html>
